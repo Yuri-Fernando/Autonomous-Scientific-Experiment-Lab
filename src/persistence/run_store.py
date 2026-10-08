@@ -23,6 +23,7 @@ runs depois.
 from __future__ import annotations
 
 import json
+import os
 import uuid
 from dataclasses import asdict
 from datetime import datetime, timezone
@@ -87,6 +88,17 @@ class TiledRunStore:
     """Backend de persistencia usando a lib Tiled real, em modo embedded."""
 
     def __init__(self, runs_dir: Path):
+        # `from_uri(..., init_if_not_exists=True)` sobe um subprocesso
+        # (`python -m tiled catalog init ...`) para inicializar o catalogo.
+        # Em paths do Windows com caracteres acentuados (ex.: "Automação",
+        # que e exatamente o nome da pasta deste projeto), esse subprocesso
+        # pode falhar com UnicodeDecodeError se o processo filho nao estiver
+        # rodando em modo UTF-8. Forcar PYTHONUTF8/PYTHONIOENCODING aqui
+        # corrige isso -- testado e confirmado nesta sessao (sem isso, o
+        # Tiled real falha neste path especifico e cai para o fallback local).
+        os.environ.setdefault("PYTHONUTF8", "1")
+        os.environ.setdefault("PYTHONIOENCODING", "utf-8")
+
         from tiled.catalog import from_uri
         from tiled.client import Context, from_context
         from tiled.server.app import build_app

@@ -59,8 +59,17 @@ class SimulatedDetector(StandardReadable):
         motor: SimulatedMotor,
         name: str = "detector",
     ):
-        self._simulator = simulator
-        self._motor = motor
+        # IMPORTANTE: usamos object.__setattr__ para guardar as referencias ao
+        # simulador e ao motor SEM passar pelo `Device.__setattr__` do
+        # ophyd-async. Esse `__setattr__` auto-registra qualquer atributo que
+        # seja uma instancia de `Device` como filho (e reatribui `.parent`) --
+        # se deixassemos o `self._motor = motor` normal, o motor passaria a
+        # ser filho deste detector, e o bluesky `trigger_and_read([det, motor])`
+        # (via `separate_devices`/`ancestry`) passaria a tratar o motor como
+        # redundante (descendente do detector) e pararia de le-lo, quebrando
+        # o scan. Guardar so a referencia "externa" (sem reparent) evita isso.
+        object.__setattr__(self, "_simulator", simulator)
+        object.__setattr__(self, "_motor", motor)
         self.intensity, self._set_intensity = soft_signal_r_and_setter(
             float, initial_value=0.0, name="intensity"
         )
