@@ -1,0 +1,14 @@
+# Core cientifico
+numpy>=1.24
+scipy>=1.10
+scikit-learn>=1.3
+
+# Beamline real (MVP): instalados e usados de verdade nesta sessao
+bluesky>=1.15
+ophyd-async>=0.13
+
+# Persistencia real (MVP): instalado e usado de verdade (modo embedded, ver src/persistence/run_store.py)
+tiled[client,server]>=0.2
+
+# Testes
+pytest>=7.4

@@ -1,0 +1,28 @@
+[project]
+name = "autonomous-scientific-experiment-lab"
+version = "0.1.0"
+description = "Closed-loop autonomous scientific experimentation lab (MVP: 1D synthetic peak-finding, grid/random/Bayesian Optimization, Bluesky + Ophyd-Async + Tiled)."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "scikit-learn>=1.3",
+    "bluesky>=1.15",
+    "ophyd-async>=0.13",
+    "tiled[client,server]>=0.2",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=7.4"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["src*"]
