@@ -97,11 +97,11 @@ O spec original descreve um laço fechado de experimentação autônoma em 7 eta
 esse laço completo; a tabela logo depois marca, com honestidade, o que deste laço existe de fato neste MVP e
 o que é apenas arquitetura-alvo (V2/V3).
 
-```text
-   SCIENTIFIC OBJECTIVE ──▶ OBSERVATION ──▶ ANALYSIS ──▶ WORLD MODEL
-          ▲                                                   │
-          │                                                   ▼
-       NEW DATA ◀── EXPERIMENT ◀── SAFETY ◀────────────── DECISION
+```mermaid
+flowchart LR
+    obj["Scientific objective"] --> obs["Observation"] --> an["Analysis"] --> wm["World model"]
+    wm --> dec["Decision"] --> saf["Safety"] --> exp["Experiment"] --> nd["New data"]
+    nd --> obj
 ```
 
 | Etapa do loop | Status neste MVP |
@@ -117,29 +117,22 @@ o que é apenas arquitetura-alvo (V2/V3).
 
 ### Arquitetura implementada no MVP
 
-```text
-   PeakSimulator (gaussiana + ruido, pico escondido)
-          │
-          ▼
-   SimulatedMotor (ophyd-async real, soft signal)
-          │
-          ▼
-   SimulatedDetector (ophyd-async real, trigger() → simulator.measure(x))
-          │
-          ▼
-   RunEngine (bluesky real) executa scan_plans.py
-          │
-          ▼
-   grid.py / random_search.py / bayesian_optimization.py
-   (cada estrategia chama simulator.measure(x) diretamente,
-    respeitando um orcamento fixo de medicoes)
-          │
-          ▼
-   run_store.py → Tiled real (embedded) OU fallback local
-          │
-          ▼
-   metrics/report.py → experiments/report.md
+```mermaid
+flowchart TB
+    sim["PeakSimulator"] --> mot["SimulatedMotor"] --> det["SimulatedDetector"]
+    det --> re["RunEngine (bluesky)"] --> strat["Estratégias de busca"]
+    strat --> store["run_store.py"] --> rep["metrics/report.py"]
 ```
+
+| Componente | Detalhe |
+|---|---|
+| PeakSimulator | gaussiana + ruído, pico escondido |
+| SimulatedMotor | ophyd-async real, soft signal |
+| SimulatedDetector | ophyd-async real, `trigger()` → `simulator.measure(x)` |
+| RunEngine | bluesky real, executa `scan_plans.py` |
+| Estratégias | `grid.py` / `random_search.py` / `bayesian_optimization.py`; cada estratégia chama `simulator.measure(x)` diretamente, respeitando um orçamento fixo de medições |
+| `run_store.py` | Tiled real (embedded) OU fallback local |
+| `metrics/report.py` | gera `experiments/report.md` |
 
 | Módulo | Função | Teste |
 |---|---|---|
@@ -322,21 +315,16 @@ execução real:
 
 ## 🔭 Visão de Longo Prazo
 
-```text
-MVP (esta sessão)
-  simulador 1D + grid/random/BO + device/plano reais + persistencia real/fallback
-      │
-      ▼
-V2 (planejado, nao implementado)
-  Scientific Agent (interpreta objetivo) + MCP Tool Layer + Safety Supervisor
-  + verificacao cruzada (Wolfram/SymPy) + World Model + MPC sobre o World Model
-      │
-      ▼
-V3 (planejado, nao implementado)
-  Model-Based RL sobre o World Model do V2 + mapeamento 2D + energy scan sintetico
-  + sensores ruidosos mais realistas + streaming online + FAIR metadata rico
-  + dashboard de observabilidade
+```mermaid
+flowchart TB
+    mvp["MVP (esta sessão)"] --> v2["V2 (planejado, não implementado)"] --> v3["V3 (planejado, não implementado)"]
 ```
+
+| Etapa | Escopo |
+|---|---|
+| MVP | simulador 1D + grid/random/BO + device/plano reais + persistência real/fallback |
+| V2 | Scientific Agent (interpreta objetivo) + MCP Tool Layer + Safety Supervisor + verificação cruzada (Wolfram/SymPy) + World Model + MPC sobre o World Model |
+| V3 | Model-Based RL sobre o World Model do V2 + mapeamento 2D + energy scan sintético + sensores ruidosos mais realistas + streaming online + FAIR metadata rico + dashboard de observabilidade |
 
 ---
 
@@ -425,8 +413,8 @@ Autonomous-Scientific-Experiment-Lab/
 ├── experiments/
 │   ├── run_comparison.py                    # script de comparacao
 │   └── report.md                            # GERADO em runtime (gitignored)
-├── tests/                                    # 22 testes reais (ver secao "Verificacao/Modelagem")
-├── docs/                                     # vazio nesta revisao (reservado para documentacao futura)
+├── tests/                                    # 22 testes reais
+├── docs/                                     # vazio nesta revisao (reservado)
 └── runs/                                     # GERADO em runtime (gitignored):
                                                #   catalogo Tiled + dados, ou
                                                #   fallback runs/experiment_NNNNN/
