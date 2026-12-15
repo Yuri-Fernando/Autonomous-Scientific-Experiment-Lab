@@ -187,20 +187,14 @@ função 1D ruidosa, usando um orçamento fixo de medições.
    `objective_error` (distância ao pico real) e persiste cada run via `get_run_store()`.
 6. `metrics/report.py` escreve `experiments/report.md` com os números medidos (não inventados).
 
-```text
-objetivo fixo "achar o pico"
-   │
-   ▼
-estrategia escolhe x ──▶ SimulatedMotor.set(x) ──▶ SimulatedDetector.trigger()+read()
-   ▲                                                        │
-   │                                                        ▼
-   └──────── decide proximo x ◀── registra medicao (x, I(x)+ruido)
-                   │
-                   ▼ (quando orcamento esgota)
-         best_x / best_y / objective_error / convergence_time_s
-                   │
-                   ▼
-            run_store.py (Tiled real ou fallback) + report.md
+```mermaid
+flowchart TB
+    O["Objetivo fixo: achar o pico"] --> S["Estratégia escolhe x"]
+    S --> M["SimulatedMotor.set(x)"] --> D["SimulatedDetector<br/>trigger + read"]
+    D --> R["Registra medição<br/>x, I(x) + ruído"] --> N{"Orçamento<br/>esgotou?"}
+    N -->|não| S
+    N -->|sim| B["best_x · best_y<br/>objective_error · convergence_time_s"]
+    B --> ST[("run_store.py<br/>Tiled real ou fallback")] --> RP["report.md"]
 ```
 
 ---
@@ -398,26 +392,24 @@ Isso gera `experiments/report.md` (não versionado, gerado em tempo de execuçã
 
 ```text
 Autonomous-Scientific-Experiment-Lab/
-├── README.md / CHANGELOG.md / ROADMAP.md / WORKLOG.md / LICENSE
-├── pyproject.toml / requirements.txt
 ├── src/
 │   ├── beamline/
-│   │   ├── simulator/peak_simulator.py      # funcao objetivo sintetica
-│   │   ├── devices/simulated_devices.py     # ophyd-async real
-│   │   └── bluesky_plans/scan_plans.py      # bluesky real
+│   │   ├── simulator/peak_simulator.py   # função objetivo sintética
+│   │   ├── devices/simulated_devices.py  # ophyd-async real
+│   │   └── bluesky_plans/scan_plans.py   # bluesky real
 │   ├── decision/
-│   │   ├── grid.py / random_search.py / bayesian_optimization.py
-│   │   └── strategy_result.py               # tipo de resultado comum
-│   ├── persistence/run_store.py             # tiled real (embedded) + fallback local
-│   └── metrics/report.py                    # relatorio markdown
+│   │   ├── grid.py · random_search.py · bayesian_optimization.py
+│   │   └── strategy_result.py            # tipo de resultado comum
+│   ├── persistence/run_store.py          # Tiled embutido + fallback local
+│   └── metrics/report.py                 # relatório Markdown
 ├── experiments/
-│   ├── run_comparison.py                    # script de comparacao
-│   └── report.md                            # GERADO em runtime (gitignored)
-├── tests/                                    # 22 testes reais
-├── docs/                                     # vazio nesta revisao (reservado)
-└── runs/                                     # GERADO em runtime (gitignored):
-                                               #   catalogo Tiled + dados, ou
-                                               #   fallback runs/experiment_NNNNN/
+│   ├── run_comparison.py                 # comparação das estratégias
+│   └── report.md                         # gerado em runtime (gitignored)
+├── tests/                                # 22 testes reais
+├── docs/                                 # reservado
+├── runs/                                 # gerado em runtime (gitignored)
+├── pyproject.toml · requirements.txt
+└── README.md · CHANGELOG.md · ROADMAP.md · WORKLOG.md · LICENSE
 ```
 
 O que não é versionado e por quê: `runs/` e `experiments/report.md` são saída de execução (dados/catálogo
