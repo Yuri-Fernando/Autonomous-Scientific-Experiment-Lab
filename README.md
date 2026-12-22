@@ -119,9 +119,17 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-    sim["PeakSimulator"] --> mot["SimulatedMotor"] --> det["SimulatedDetector"]
-    det --> re["RunEngine (bluesky)"] --> strat["Estratégias de busca"]
-    strat --> store["run_store.py"] --> rep["metrics/report.py"]
+    subgraph R1[" "]
+        direction LR
+        sim["PeakSimulator"] --> mot["SimulatedMotor"] --> det["SimulatedDetector"] --> re["RunEngine (bluesky)"]
+    end
+    subgraph R2[" "]
+        direction LR
+        strat["Estratégias de busca"] --> store["run_store.py"] --> rep["metrics/report.py"]
+    end
+    R1 --> R2
+    style R1 fill:none,stroke:none
+    style R2 fill:none,stroke:none
 ```
 
 | Componente | Detalhe |
@@ -188,7 +196,7 @@ função 1D ruidosa, usando um orçamento fixo de medições.
 6. `metrics/report.py` escreve `experiments/report.md` com os números medidos (não inventados).
 
 ```mermaid
-flowchart TB
+flowchart LR
     O["Objetivo fixo: achar o pico"] --> S["Estratégia escolhe x"]
     S --> M["SimulatedMotor.set(x)"] --> D["SimulatedDetector<br/>trigger + read"]
     D --> R["Registra medição<br/>x, I(x) + ruído"] --> N{"Orçamento<br/>esgotou?"}
@@ -393,29 +401,16 @@ Isso gera `experiments/report.md` (não versionado, gerado em tempo de execuçã
 ```text
 Autonomous-Scientific-Experiment-Lab/
 ├── src/
-│   ├── beamline/
-│   │   ├── simulator/peak_simulator.py   # função objetivo sintética
-│   │   ├── devices/simulated_devices.py  # ophyd-async real
-│   │   └── bluesky_plans/scan_plans.py   # bluesky real
-│   ├── decision/
-│   │   ├── grid.py · random_search.py · bayesian_optimization.py
-│   │   └── strategy_result.py            # tipo de resultado comum
-│   ├── persistence/run_store.py          # Tiled embutido + fallback local
-│   └── metrics/report.py                 # relatório Markdown
-├── experiments/
-│   ├── run_comparison.py                 # comparação das estratégias
-│   └── report.md                         # gerado em runtime (gitignored)
-├── tests/                                # 22 testes reais
-├── docs/                                 # reservado
-├── runs/                                 # gerado em runtime (gitignored)
-├── pyproject.toml · requirements.txt
-└── README.md · CHANGELOG.md · ROADMAP.md · WORKLOG.md · LICENSE
+│   ├── beamline/           # simulator/ (objetivo sintético) · devices/ (ophyd-async) · bluesky_plans/
+│   ├── decision/           # grid, random search, otimização bayesiana + tipo de resultado comum
+│   ├── persistence/        # run_store.py: Tiled embutido + fallback local
+│   └── metrics/            # report.py: relatório Markdown
+├── experiments/            # run_comparison.py: comparação das estratégias
+├── tests/                  # 22 testes reais
+└── pyproject.toml · requirements.txt · CHANGELOG.md · ROADMAP.md · WORKLOG.md · LICENSE
 ```
 
-O que não é versionado e por quê: `runs/` e `experiments/report.md` são saída de execução (dados/catálogo
-Tiled, relatório) — recriados a cada rodada, não fazem sentido no controle de versão (ver `.gitignore`).
-`__pycache__/`, `.pytest_cache/`, `*.egg-info/`, `build/`, `dist/` e `.venv/`/`venv/` seguem o padrão usual de
-projetos Python.
+Não versionado (ver [`.gitignore`](.gitignore)): `runs/` e `experiments/report.md`, saídas recriadas a cada execução (catálogo Tiled e relatório), além de caches Python, `build/`, `dist/` e ambientes virtuais.
 
 ## 📚 Documentação
 
