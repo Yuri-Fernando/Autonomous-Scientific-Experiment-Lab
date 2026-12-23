@@ -98,10 +98,16 @@ esse laço completo; a tabela logo depois marca, com honestidade, o que deste la
 o que é apenas arquitetura-alvo (V2/V3).
 
 ```mermaid
-flowchart LR
-    obj["Scientific objective"] --> obs["Observation"] --> an["Analysis"] --> wm["World model"]
-    wm --> dec["Decision"] --> saf["Safety"] --> exp["Experiment"] --> nd["New data"]
-    nd --> obj
+flowchart TB
+    subgraph R1["Percepção e modelo"]
+        direction LR
+        obj["Scientific objective"] --> obs["Observation"] --> an["Analysis"] --> wm["World model"]
+    end
+    subgraph R2["Decisão e experimento"]
+        direction LR
+        dec["Decision"] --> saf["Safety"] --> exp["Experiment"] --> nd["New data"] -.-> lp(["próximo ciclo"])
+    end
+    R1 --> R2
 ```
 
 | Etapa do loop | Status neste MVP |
@@ -196,13 +202,18 @@ função 1D ruidosa, usando um orçamento fixo de medições.
 6. `metrics/report.py` escreve `experiments/report.md` com os números medidos (não inventados).
 
 ```mermaid
-flowchart LR
-    O["Objetivo fixo: achar o pico"] --> S["Estratégia escolhe x"]
-    S --> M["SimulatedMotor.set(x)"] --> D["SimulatedDetector<br/>trigger + read"]
-    D --> R["Registra medição<br/>x, I(x) + ruído"] --> N{"Orçamento<br/>esgotou?"}
-    N -->|não| S
-    N -->|sim| B["best_x · best_y<br/>objective_error · convergence_time_s"]
-    B --> ST[("run_store.py<br/>Tiled real ou fallback")] --> RP["report.md"]
+flowchart TB
+    subgraph R1["Laço de medição"]
+        direction LR
+        S["Estratégia<br/>escolhe x"] --> M["SimulatedMotor<br/>set(x)"] --> D["SimulatedDetector<br/>trigger + read"] --> R["Registra medição<br/>x, I(x) + ruído"] --> N{"Orçamento<br/>esgotou?"}
+        N -->|"não"| V(["volta à estratégia"])
+    end
+    subgraph R2["Resultado"]
+        direction LR
+        B["best_x · best_y<br/>objective_error<br/>convergence_time_s"] --> ST[("run_store.py<br/>Tiled real ou fallback")] --> RP["report.md"]
+    end
+    O["Objetivo fixo: achar o pico"] --> R1
+    R1 -->|"sim"| R2
 ```
 
 ---
@@ -401,7 +412,7 @@ Isso gera `experiments/report.md` (não versionado, gerado em tempo de execuçã
 ```text
 Autonomous-Scientific-Experiment-Lab/
 ├── src/
-│   ├── beamline/           # simulator/ (objetivo sintético) · devices/ (ophyd-async) · bluesky_plans/
+│   ├── beamline/           # simulator/ (sintético) · devices/ (ophyd-async) · bluesky_plans/
 │   ├── decision/           # grid, random search, otimização bayesiana + tipo de resultado comum
 │   ├── persistence/        # run_store.py: Tiled embutido + fallback local
 │   └── metrics/            # report.py: relatório Markdown
